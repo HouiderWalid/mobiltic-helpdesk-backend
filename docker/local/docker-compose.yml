@@ -1,0 +1,57 @@
+services:
+    app:
+        build:
+            context: ../../
+            dockerfile: docker/local/php/Dockerfile
+        ports:
+            - "80:80"
+        volumes:
+            - ../../.:/var/www/html
+            - ./nginx/sites-enabled:/etc/nginx/sites-enabled
+            - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+            - ./php/php.ini:/usr/local/etc/php/php.ini
+            - ./supervisor:/etc/supervisor
+            - ./fpm/php-fpm.d:/usr/local/etc/php-fpm.d
+        depends_on:
+            - mysql
+        networks:
+            - helpdesk-local
+
+    mysql:
+        image: mysql/mysql-server:8.0
+        ports:
+            - "5306:3306"
+        environment:
+            MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
+            MYSQL_ROOT_HOST: '%'
+            MYSQL_DATABASE: '${DB_DATABASE}'
+            MYSQL_USER: '${DB_USERNAME}'
+            MYSQL_PASSWORD: '${DB_PASSWORD}'
+        volumes:
+            - 'mysql-volume:/var/lib/mysql'
+            - './mysql/my.cnf:/etc/my.cnf'
+        networks:
+            - helpdesk-local
+
+    phpmyadmin:
+        image: phpmyadmin/phpmyadmin
+        environment:
+            - PMA_HOST=${DB_HOST}
+            - PMA_PORT=${DB_PORT}
+            - PMA_USER=${DB_USERNAME}
+            - PMA_PASSWORD=${DB_PASSWORD}
+        depends_on:
+            - mysql
+        networks:
+            - helpdesk-local
+        ports:
+            - "8101:80"
+
+networks:
+    helpdesk-local:
+        driver: bridge
+
+volumes:
+    mysql-volume:
+        driver: local
+
